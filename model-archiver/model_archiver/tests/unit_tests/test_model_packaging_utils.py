@@ -311,3 +311,32 @@ def test_archive_creation_with_zip_store(tmp_path, integ_tests, mocker):
 def test_missing_extra_files(integ_tests):
     with pytest.raises(FileNotFoundError):
         prepare_model_dir("missing_extra_files", integ_tests)
+
+
+def test_copy_artifacts_returns_unique_directories(tmp_path):
+    handler_file = tmp_path / "handler.py"
+    handler_file.write_text("import torch\n")
+
+    first_path = ModelExportUtils.copy_artifacts(
+        model_name="test",
+        runtime="python",
+        model_file=None,
+        serialized_file=None,
+        handler=str(handler_file),
+    )
+    second_path = ModelExportUtils.copy_artifacts(
+        model_name="test",
+        runtime="python",
+        model_file=None,
+        serialized_file=None,
+        handler=str(handler_file),
+    )
+
+    assert first_path != second_path
+    assert os.path.exists(first_path)
+    assert os.path.exists(second_path)
+    assert os.path.exists(os.path.join(first_path, "handler.py"))
+    assert os.path.exists(os.path.join(second_path, "handler.py"))
+
+    shutil.rmtree(first_path)
+    shutil.rmtree(second_path)
